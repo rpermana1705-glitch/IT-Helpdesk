@@ -25,7 +25,7 @@
     body { margin: 0; font-family: Inter, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
     button, input, select, textarea { font: inherit; }
     button, input, select, textarea { transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
-    .layout { min-height: 100vh; display: grid; grid-template-columns: 248px 1fr; }
+    .layout { position: relative; min-height: 100vh; display: grid; grid-template-columns: 248px 1fr; }
     .sidebar { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, var(--navy), #0f1728); color: #fff; padding: 24px 14px 18px; display: flex; flex-direction: column; box-shadow: 8px 0 24px rgba(20, 31, 52, .08); }
     .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; margin: 2px 8px 30px; letter-spacing: -.2px; }
     .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--gold); color: #172033; box-shadow: 0 8px 18px rgba(199, 169, 90, .22); }
@@ -149,7 +149,7 @@
     .auth-message { display: none; margin: 12px 0; padding: 11px 12px; border: 1px solid #f1c0c0; border-radius: 9px; background: #fff1f1; color: #9c2e2e; font-size: 12px; line-height: 1.5; }
     .auth-message.active { display: block; }
     .auth-note { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; }
-    .account-tools { display: flex; align-items: center; gap: 14px; }
+    .account-tools { position: absolute; z-index: 5; top: 16px; right: 32px; display: flex; align-items: center; gap: 14px; }
     .sync-status { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .sync-status.error { color: #b42318; }
     .sign-out { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; color: #334155; cursor: pointer; font-size: 11px; font-weight: 750; }
@@ -171,8 +171,11 @@
     @media (max-width: 560px) {
       .topbar { height: auto; padding: 13px 16px; flex-direction: column; align-items: stretch; gap: 11px; }
       .topbar-search { width: 100%; max-width: none; }
-      .account-tools { width: 100%; justify-content: space-between; gap: 8px; }
-      .user { text-align: left; font-size: 13px; }
+      .account-tools { top: 14px; right: 14px; width: auto; max-width: 54%; justify-content: flex-end; gap: 7px; }
+      .user { max-width: 24vw; overflow: hidden; text-align: right; font-size: 11px; }
+      .user span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sign-out { padding: 7px 8px; font-size: 10px; }
+      .brand { font-size: 16px; }
       .sync-status { display: none; }
       .content { padding: 22px 16px 32px; }
       .fields, .guide-grid, .contact-box { grid-template-columns: 1fr; }
@@ -186,6 +189,11 @@
       .dashboard-stat strong { font-size: 29px; }
       .chart { gap: 8px; }
       .chart-empty { padding: 0 8px; }
+    }
+    @media (max-width: 360px) {
+      .brand { gap: 8px; font-size: 14px; }
+      .brand-mark { width: 36px; height: 36px; }
+      .brand small { display: none; }
     }
   </style>
 </head>
@@ -202,7 +210,7 @@
         <button type="submit" class="btn btn-primary" id="signInButton">Sign in</button>
         <button type="button" class="btn btn-secondary" id="retryConnection" style="display:none">Retry connection</button>
       </form>
-      <div class="auth-note">Run <b>supabase-setup.sql</b> in the Supabase SQL Editor, add the project URL and anon public key below, and disable public sign-ups. Staff accounts should be created by an administrator. Never use a service-role key here.</div>
+      <div class="auth-note">Access is managed by your IT administrator. Contact them if you need a staff account or help signing in.</div>
     </div>
   </section>
   <div class="layout" id="appShell">
@@ -220,13 +228,13 @@
     </aside>
     <main class="main">
       <header class="topbar">
-        <input class="topbar-search" id="globalSearch" placeholder="Search tickets or information...">
-        <div class="account-tools">
-          <div class="user"><span id="currentUser">Staff</span><span>IT Helpdesk</span></div>
-          <span class="sync-status" id="syncStatus" role="status"></span>
-          <button type="button" class="sign-out" id="signOut">Sign out</button>
-        </div>
+        <input class="topbar-search" id="globalSearch" placeholder="Search tickets...">
       </header>
+      <div class="account-tools">
+        <div class="user"><span id="currentUser">Staff</span><span>IT Helpdesk</span></div>
+        <span class="sync-status" id="syncStatus" role="status"></span>
+        <button type="button" class="sign-out" id="signOut">Sign out</button>
+      </div>
       <section class="content">
         <div id="dashboard" class="view active">
           <div class="heading"><h1>IT Helpdesk Dashboard</h1><p>Overview of IT tickets and their progress.</p></div>
