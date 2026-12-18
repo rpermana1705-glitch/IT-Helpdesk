@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IT Helpdesk - Reporting System</title>
+  <style>
+    :root {
+      --navy: #18233a;
+      --navy-2: #263650;
+      --blue: #3b82f6;
+      --gold: #c7a95a;
+      --gold-dark: #aa8a3d;
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --text: #172033;
+      --muted: #718096;
+      --line: #e5e9f0;
+      --red: #ef4444;
+      --yellow: #f5a524;
+      --green: #22a06b;
+      --shadow: 0 10px 30px rgba(27, 39, 64, .07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+    button, input, select, textarea { font: inherit; }
+    button, input, select, textarea { transition: border-color .18s ease, background .18s ease, box-shadow .18s ease, transform .18s ease; }
+    .layout { min-height: 100vh; display: grid; grid-template-columns: 248px 1fr; }
+    .sidebar { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, var(--navy), #0f1728); color: #fff; padding: 24px 14px 18px; display: flex; flex-direction: column; box-shadow: 8px 0 24px rgba(20, 31, 52, .08); }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 800; margin: 2px 8px 30px; letter-spacing: -.2px; }
+    .brand-mark { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--gold); color: #172033; box-shadow: 0 8px 18px rgba(199, 169, 90, .22); }
+    .brand small { display: block; color: #bac5d8; font-size: 11px; font-weight: 500; margin-top: 3px; }
+    .nav { display: flex; flex-direction: column; gap: 5px; }
+    .nav button { width: 100%; border: 0; border-radius: 10px; padding: 12px 13px; background: transparent; color: #cbd4e3; text-align: left; cursor: pointer; font-weight: 700; }
+    .nav button:hover { background: rgba(255, 255, 255, .07); color: #fff; }
+    .nav button.active { background: var(--gold); color: #172033; box-shadow: 0 8px 20px rgba(199, 169, 90, .18); }
+    .sidebar-foot { margin-top: auto; color: #aeb9cb; font-size: 12px; line-height: 1.55; padding: 14px 10px 4px; border-top: 1px solid rgba(255, 255, 255, .09); }
+    .main { min-width: 0; }
+    .topbar { height: 72px; background: rgba(255, 255, 255, .92); border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 32px; backdrop-filter: blur(12px); }
+    .topbar-search { width: min(440px, 55%); border: 1px solid transparent; border-radius: 12px; background: #f1f4f8; padding: 11px 14px; outline: none; }
+    .topbar-search:focus { border-color: #b9c6dc; background: #fff; box-shadow: 0 0 0 4px rgba(59, 130, 246, .08); }
+    .user { text-align: right; font-weight: 800; white-space: nowrap; }
+    .user span { display: block; color: var(--muted); font-size: 11px; font-weight: 500; margin-top: 3px; }
+    .content { max-width: 1380px; margin: auto; padding: 30px 32px 44px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .heading h1 { margin: 0; font-size: 30px; letter-spacing: -.8px; }
+    .heading p { margin: 8px 0 24px; color: var(--muted); }
+    .columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(270px, .75fr); gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: var(--shadow); }
+    .card h2, .card h3 { margin: 0 0 18px; }
+    .card h2 { font-size: 19px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .field.full { grid-column: 1 / -1; }
+    label { display: block; font-size: 12px; font-weight: 800; margin-bottom: 7px; }
+    input, select, textarea { width: 100%; border: 1px solid #d8dee8; border-radius: 10px; padding: 11px 12px; background: #fff; color: var(--text); outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #7896c3; box-shadow: 0 0 0 4px rgba(59, 130, 246, .08); }
+    textarea { min-height: 120px; resize: vertical; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+    .actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 19px; }
+    .btn { border: 0; border-radius: 10px; padding: 11px 16px; font-weight: 800; cursor: pointer; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-secondary { background: #edf1f6; color: #334155; }
+    .btn-primary { background: var(--navy); color: #fff; border: 1px solid var(--navy); box-shadow: 0 8px 18px rgba(24, 35, 58, .14); }
+    .sidecards { display: flex; flex-direction: column; gap: 14px; }
+    .banner { background: linear-gradient(135deg, #18233a, #405777); color: #fff; border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+    .banner h2 { margin: 0 0 7px; }
+    .banner p { margin: 0; color: #dce5f2; line-height: 1.5; font-size: 14px; }
+    .sidecard h3 { font-size: 15px; }
+    .sidecard p { margin: 9px 0; color: #33415e; font-size: 13px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; }
+    .dot.red { background: var(--red); } .dot.yellow { background: var(--yellow); } .dot.green { background: var(--green); }
+    .toast { display: none; margin-top: 15px; padding: 12px; border-radius: 10px; background: #e7f8ee; color: #166534; font-size: 13px; border: 1px solid #b9e7c9; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    .stat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+    button.stat { width: 100%; color: var(--text); text-align: left; cursor: pointer; }
+    button.stat:hover { border-color: #aab6c8; transform: translateY(-2px); box-shadow: 0 14px 32px rgba(27, 39, 64, .11); }
+    button.stat:focus-visible { outline: 3px solid rgba(59, 130, 246, .25); outline-offset: 2px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .stat strong { display: block; margin-top: 8px; font-size: 26px; }
+    .toolbar { display: flex; gap: 10px; margin-bottom: 14px; }
+    .toolbar input, .toolbar select { max-width: 260px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { padding: 13px 10px; border-bottom: 1px solid var(--line); text-align: left; font-size: 12px; }
+    tbody tr { transition: background .15s ease; }
+    tbody tr:hover { background: #f8fafc; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .35px; }
+    .badge { display: inline-block; border-radius: 999px; padding: 5px 9px; font-size: 11px; font-weight: 750; }
+    .badge.waiting { background: #eef1f6; color: #475569; }
+    .badge.process { background: #fff3cf; color: #9a6700; }
+    .badge.done { background: #daf5e6; color: #16754a; }
+    .badge.hold { background: #ffe2e2; color: #a33a3a; }
+    .empty { text-align: center; color: var(--muted); padding: 28px; }
+    .guide-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .guide-item h3 { font-size: 15px; margin: 0 0 8px; }
+    .guide-item p { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0; }
+    .sla-table td:last-child { font-weight: 750; }
+    .contact-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .contact-item { border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .contact-item span { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .contact-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .contact-edit { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #34415a; padding: 6px 9px; cursor: pointer; font-size: 11px; font-weight: 800; }
+    .contact-edit:hover { border-color: #aab6c8; background: #f8fafc; }
+    .contact-form { display: none; margin-top: 12px; }
+    .contact-form.active { display: block; }
+    .contact-form label { margin-top: 10px; }
+    .contact-form input { padding: 9px 10px; font-size: 12px; }
+    .contact-form-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 12px; }
+    .contact-form-actions .btn { padding: 8px 10px; font-size: 12px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .65fr); gap: 14px; }
+    .dashboard-stat { position: relative; overflow: hidden; }
+    .dashboard-stat::after { content: ""; position: absolute; width: 58px; height: 58px; right: -18px; bottom: -22px; border-radius: 50%; background: #d8b65b18; }
+    .dashboard-stat strong { color: #b08a35; }
+    .dashboard-stat.waiting strong { color: #64748b; }
+    .dashboard-stat.process strong { color: #d99000; }
+    .dashboard-stat.done strong { color: #16815a; }
+    .dashboard-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+    .chart { min-height: 210px; display: flex; align-items: flex-end; gap: 14px; padding-top: 16px; border-bottom: 1px solid var(--line); }
+    .bar-group { flex: 1; height: 175px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 7px; }
+    .bar { width: min(44px, 75%); min-height: 3px; border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, #e2c56f, #a88632); transition: height .25s ease; }
+    .bar-group span { color: var(--muted); font-size: 11px; }
+    .bar-group b { font-size: 12px; }
+    .activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-icon { width: 34px; height: 34px; flex: 0 0 34px; display: grid; place-items: center; border-radius: 9px; background: #f2ead2; color: #9b7a2d; }
+    .activity-item b { display: block; font-size: 13px; }
+    .activity-item span { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+    .progress-status { margin: 12px 0 14px; }
+    .progress-status div { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+    .progress-track { height: 7px; border-radius: 999px; background: #edf1f7; overflow: hidden; }
+    .progress-track i { display: block; height: 100%; border-radius: inherit; background: #caa64a; }
+    .quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .quick-actions button { border: 1px solid var(--line); border-radius: 9px; background: #fff; padding: 12px 8px; color: #34415a; cursor: pointer; font-size: 12px; font-weight: 750; }
+    .quick-actions button:hover { border-color: #caa64a; color: #98762d; background: #fbf8ef; }
+    #appShell { display: none; }
+    #appShell.active { display: grid; }
+    .auth-gate { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at top right, #e6edf7, transparent 40%), var(--bg); }
+    .auth-card { width: min(100%, 430px); padding: 30px; border: 1px solid var(--line); border-radius: 18px; background: #fff; box-shadow: var(--shadow); }
+    .auth-brand { color: var(--navy); font-size: 18px; font-weight: 850; margin-bottom: 24px; }
+    .auth-brand span { display: block; color: var(--muted); font-size: 12px; font-weight: 500; margin-top: 3px; }
+    .auth-card h1 { margin: 0 0 8px; font-size: 25px; }
+    .auth-card > p { color: var(--muted); font-size: 13px; line-height: 1.55; margin: 0 0 22px; }
+    .auth-card .field { margin-bottom: 15px; }
+    .auth-card .btn { width: 100%; margin-top: 5px; }
+    .auth-message { display: none; margin: 12px 0; padding: 11px 12px; border: 1px solid #f1c0c0; border-radius: 9px; background: #fff1f1; color: #9c2e2e; font-size: 12px; line-height: 1.5; }
+    .auth-message.active { display: block; }
+    .auth-note { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .account-tools { display: flex; align-items: center; gap: 14px; }
+    .sync-status { color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .sync-status.error { color: #b42318; }
+    .sign-out { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; color: #334155; cursor: pointer; font-size: 11px; font-weight: 750; }
+    .attachment-link { border: 0; padding: 0; background: transparent; color: #315d9b; cursor: pointer; text-decoration: underline; font-size: 12px; }
+    .toast.error { border-color: #f1c0c0; background: #fff1f1; color: #9c2e2e; }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: relative; height: auto; display: block; padding: 12px; }
+      .brand { margin: 3px 6px 10px; }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav button { width: auto; padding: 9px 11px; }
+      .sidebar-foot { display: none; }
+      .columns { grid-template-columns: 1fr; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .dashboard-row { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .topbar { height: auto; padding: 12px 16px; flex-wrap: wrap; }
+      .topbar-search { width: 58%; }
+      .account-tools { gap: 8px; }
+      .sync-status { display: none; }
+      .content { padding: 18px 14px 30px; }
+      .fields, .guide-grid, .contact-box { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+      .heading h1 { font-size: 24px; }
+      .card { padding: 16px; }
+      .stats { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-brand">IT Helpdesk<span>Shared ticketing system</span></div>
+      <h1>Sign in</h1>
+      <p>Sign in with your authorized staff account to access shared tickets and IT contact details.</p>
+      <form id="loginForm">
+        <div class="field"><label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="username" required placeholder="name@company.com"></div>
+        <div class="field"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter your password"></div>
+        <div class="auth-message" id="authMessage" role="alert"></div>
+        <button type="submit" class="btn btn-primary" id="signInButton">Sign in</button>
+        <button type="button" class="btn btn-secondary" id="retryConnection" style="display:none">Retry connection</button>
+      </form>
+      <div class="auth-note">Run <b>supabase-setup.sql</b> in the Supabase SQL Editor, add the project URL and anon public key below, and disable public sign-ups. Staff accounts should be created by an administrator. Never use a service-role key here.</div>
+    </div>
+  </section>
+  <div class="layout" id="appShell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">▣</div><div>IT Helpdesk<small>IT Reports & Services</small></div></div>
+      <nav class="nav" aria-label="Main menu">
+        <button class="nav-btn active" data-view="dashboard">▦ Dashboard</button>
+        <button class="nav-btn" data-view="create">＋ Submit a Ticket</button>
+        <button class="nav-btn" data-view="list">▤ Ticket List</button>
+        <button class="nav-btn" data-view="status">◉ Ticket Status</button>
+        <button class="nav-btn" data-view="guide">ⓘ Guide</button>
+        <button class="nav-btn" data-view="contact">☎ IT Contact</button>
+      </nav>
+      <div class="sidebar-foot">IT Support<br>Here to help with device, network, and system issues.</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <input class="topbar-search" id="globalSearch" placeholder="Search tickets or information...">
+        <div class="account-tools">
+          <div class="user"><span id="currentUser">Staff</span><span>IT Helpdesk</span></div>
+          <span class="sync-status" id="syncStatus" role="status"></span>
+          <button type="button" class="sign-out" id="signOut">Sign out</button>
+        </div>
+      </header>
+      <section class="content">
+        <div id="dashboard" class="view active">
+          <div class="heading"><h1>IT Helpdesk Dashboard</h1><p>Overview of IT tickets and their progress.</p></div>
+          <div class="dashboard-row">
+            <button type="button" class="stat dashboard-stat" data-dash-status="" aria-label="View all ticket details"><span>Total Tickets</span><strong id="dashAll">0</strong></button>
+            <button type="button" class="stat dashboard-stat waiting" data-dash-status="Menunggu" aria-label="View pending ticket details"><span>Pending</span><strong id="dashWaiting">0</strong></button>
+            <button type="button" class="stat dashboard-stat process" data-dash-status="Dalam Proses" aria-label="View in-progress ticket details"><span>In Progress</span><strong id="dashProcess">0</strong></button>
+            <button type="button" class="stat dashboard-stat done" data-dash-status="Selesai" aria-label="View completed ticket details"><span>Completed</span><strong id="dashDone">0</strong></button>
+          </div>
+          <div class="dashboard-grid">
+            <section class="card">
+              <h2>Activity in the Last 7 Days</h2>
+              <div class="chart" id="activityChart"></div>
+            </section>
+            <aside class="sidecards">
+              <section class="card">
+                <h3>Ticket Status</h3>
+                <div id="statusSummary"></div>
+              </section>
+              <section class="card">
+                <h3>Quick Actions</h3>
+                <div class="quick-actions">
+                  <button type="button" data-go="create">＋ New Ticket</button>
+                  <button type="button" data-go="list">▤ All Tickets</button>
+                  <button type="button" data-go="status">◉ Update Status</button>
+                  <button type="button" data-go="guide">ⓘ SLA Guide</button>
+                </div>
+              </section>
+            </aside>
+          </div>
+          <section class="card" style="margin-top:14px">
+            <h2>Recent Tickets</h2>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Title</th><th>Reported By</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead><tbody id="recentRows"></tbody></table></div>
+          </section>
+        </div>
+
+        <div id="create" class="view">
+          <div class="heading"><h1>IT Support Request Form</h1><p>Submit an IT issue, service request, or other support need.</p></div>
+          <div class="columns">
+            <section class="card">
+              <h2>▤ Submit a New Ticket</h2>
+              <form id="ticketForm">
+                <div class="fields">
+                  <div class="field"><label for="nama">Your Name *</label><input id="nama" required placeholder="Enter your name"></div>
+                  <div class="field"><label for="departemen">Department *</label><select id="departemen" required><option value="">Select a department</option><option>IT</option><option>Front Office</option><option>Housekeeping</option><option>Food & Beverage</option><option>Accounting</option><option>HR</option><option value="Lainnya">Other</option></select></div>
+                  <div class="field"><label for="lokasi">Location / Area *</label><input id="lokasi" required placeholder="e.g., Lobby, 2nd floor"></div>
+                  <div class="field"><label for="kontak">Contact / Extension *</label><input id="kontak" required placeholder="Phone number or extension"></div>
+                  <div class="field"><label for="kategori">Ticket Category *</label><select id="kategori" required><option value="">Select a category</option><option>Hardware (PC/Laptop)</option><option>Network & Internet</option><option>Applications & Systems</option><option>Accounts & Access</option><option>Printer & Scanner</option><option value="Lainnya">Other</option></select></div>
+                  <div class="field"><label for="prioritas">Priority *</label><select id="prioritas" required><option value="">Select a priority</option><option value="Tinggi">High</option><option value="Sedang" selected>Medium</option><option value="Rendah">Low</option></select></div>
+                  <div class="field full"><label for="judul">Ticket Title *</label><input id="judul" required placeholder="e.g., Printer cannot print"></div>
+                  <div class="field full"><label for="detail">Issue Details *</label><textarea id="detail" required maxlength="500" placeholder="Describe what happened, any error messages, the device, and the impact..."></textarea><div class="hint"><span id="count">0</span>/500 characters</div></div>
+                  <div class="field full"><label for="lampiran">Attachment (optional)</label><input id="lampiran" type="file" accept=".jpg,.jpeg,.png,.pdf,.docx"><div class="hint">JPG, PNG, PDF, or DOCX.</div></div>
+                </div>
+                <div class="actions"><button type="reset" class="btn btn-secondary">Reset</button><button type="submit" class="btn btn-primary">➤ Submit Ticket</button></div>
+                <div class="toast" id="toast" role="status"></div>
+              </form>
+            </section>
+            <aside class="sidecards">
+              <div class="banner"><h2>IT Support</h2><p>Report an issue or request IT support so our team can follow up.</p></div>
+              <div class="card sidecard"><h3>▦ Service Categories</h3><p>▣ Hardware (PC/Laptop)</p><p>▧ Network & Internet</p><p>▤ Printer & Scanner</p><p>▱ Applications & Systems</p><p>◎ Accounts & Access</p></div>
+              <div class="card sidecard"><h3>◷ Priority Levels</h3><p><i class="dot red"></i><b>High</b> — critical, ≤ 1 hour</p><p><i class="dot yellow"></i><b>Medium</b> — disruptive, ≤ 4 hours</p><p><i class="dot green"></i><b>Low</b> — minor, ≤ 1 day</p></div>
+            </aside>
+          </div>
+        </div>
+
+        <div id="list" class="view">
+          <div class="heading"><h1>Ticket List</h1><p>All submitted support tickets.</p></div>
+          <div class="stats">
+            <button type="button" class="stat" data-list-status="" aria-label="Show all tickets"><span>All Tickets</span><strong id="statAll">0</strong></button>
+            <button type="button" class="stat" data-list-status="Menunggu" aria-label="Show pending tickets"><span>Pending</span><strong id="statWaiting">0</strong></button>
+            <button type="button" class="stat" data-list-status="Dalam Proses" aria-label="Show in-progress tickets"><span>In Progress</span><strong id="statProcess">0</strong></button>
+            <button type="button" class="stat" data-list-status="Selesai" aria-label="Show completed tickets"><span>Completed</span><strong id="statDone">0</strong></button>
+          </div>
+          <section class="card">
+            <div class="toolbar"><input id="tableSearch" placeholder="Search tickets..."><select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option value="Menunggu">Pending</option><option value="Dalam Proses">In Progress</option><option value="Selesai">Completed</option><option value="Ditunda">On Hold</option></select></div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>Title</th><th>Reported By</th><th>Priority</th><th>Status</th><th>Date</th><th>Attachment</th></tr></thead><tbody id="ticketRows"></tbody></table></div>
+          </section>
+        </div>
+
+        <div id="status" class="view">
+          <div class="heading"><h1>Ticket Status</h1><p>Track the progress of IT support tickets.</p></div>
+          <section class="card"><div class="table-wrap"><table><thead><tr><th>ID</th><th>Title</th><th>Reported By</th><th>Status</th><th>Update Status</th></tr></thead><tbody id="statusRows"></tbody></table></div></section>
+        </div>
+
+        <div id="guide" class="view">
+          <div class="heading"><h1>User Guide</h1><p>Follow these steps to submit and track a support ticket.</p></div>
+          <div class="guide-grid">
+            <section class="card guide-item"><h3>1. Enter your details</h3><p>Provide your name, department, location, and contact information so the IT team can follow up.</p></section>
+            <section class="card guide-item"><h3>2. Choose a category and priority</h3><p>Select the category that best matches the issue and set its priority based on its impact.</p></section>
+            <section class="card guide-item"><h3>3. Describe the issue</h3><p>Use a concise title and describe what happened, any error messages, and the operational impact.</p></section>
+            <section class="card guide-item"><h3>4. Attach evidence</h3><p>Add a screenshot or photo of the device if it would help the team investigate.</p></section>
+          </div>
+          <section class="card" style="margin-top:14px"><h2>Service Level Targets (SLA)</h2><table class="sla-table"><thead><tr><th>Priority</th><th>Target Response Time</th></tr></thead><tbody><tr><td>High</td><td>≤ 1 hour</td></tr><tr><td>Medium</td><td>≤ 4 hours</td></tr><tr><td>Low</td><td>≤ 1 day</td></tr></tbody></table><div class="hint">These SLA targets are examples and are not official company policy.</div></section>
+        </div>
+
+        <div id="contact" class="view">
+          <div class="heading"><h1>IT Contact</h1><p>Contact the IT team for assistance or ticket follow-up.</p></div>
+          <div class="contact-box">
+            <section class="card contact-item" data-contact="support">
+              <div class="contact-header"><b>IT Support Team</b><button type="button" class="contact-edit">Edit</button></div>
+              <span id="supportDisplay">Phone / Extension: 123</span>
+              <form class="contact-form" id="supportForm">
+                <label for="supportName">Team name</label><input id="supportName" required>
+                <label for="supportValue">Phone / Extension</label><input id="supportValue" required>
+                <div class="contact-form-actions"><button type="button" class="btn btn-secondary contact-cancel">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+              </form>
+            </section>
+            <section class="card contact-item" data-contact="email">
+              <div class="contact-header"><b>Service Email</b><button type="button" class="contact-edit">Edit</button></div>
+              <span id="emailDisplay">it.support@perusahaan.com</span>
+              <form class="contact-form" id="emailForm">
+                <label for="emailLabel">Service name</label><input id="emailLabel" required>
+                <label for="emailValue">Email address</label><input id="emailValue" type="email" required>
+                <div class="contact-form-actions"><button type="button" class="btn btn-secondary contact-cancel">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+              </form>
+            </section>
+            <section class="card contact-item" data-contact="hours">
+              <div class="contact-header"><b>Business Hours</b><button type="button" class="contact-edit">Edit</button></div>
+              <span id="hoursDisplay">Monday–Saturday, 8:00 AM–5:00 PM</span>
+              <form class="contact-form" id="hoursForm">
+                <label for="hoursLabel">Title</label><input id="hoursLabel" required>
+                <label for="hoursValue">Business hours</label><input id="hoursValue" required>
+                <div class="contact-form-actions"><button type="button" class="btn btn-secondary contact-cancel">Cancel</button><button type="submit" class="btn btn-primary">Save</button></div>
+              </form>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Use the project URL and anon public key, never the service-role key.
+    const SUPABASE_URL = "https://oycohfedvonhpulwfjyo.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_x2Gy-5dcUwOxBppS6z0ewA_q0gsaaBR";
+    const STORAGE_KEY = "it-helpdesk-tickets";
+    const CONTACT_STORAGE_KEY = "it-helpdesk-contact";
+    const MIGRATION_KEY = "it-helpdesk-cloud-migrated";
+    const MIGRATION_SOURCE_KEY = "it-helpdesk-migration-source";
+    const ATTACHMENT_BUCKET = "ticket-attachments";
+    const $ = (selector) => document.querySelector(selector);
+    const ticketForm = $("#ticketForm");
+    const detail = $("#detail");
+    const defaultContacts = {
+      support: { label: "IT Support Team", value: "Phone / Extension: 123" },
+      email: { label: "Service Email", value: "it.support@perusahaan.com" },
+      hours: { label: "Business Hours", value: "Monday–Saturday, 8:00 AM–5:00 PM" }
+    };
+    let supabaseClient = null;
+    let ticketsCache = [];
+    let contactsCache = { ...defaultContacts };
+    let activeUserId = null;
+    let activationInProgress = false;
+    let realtimeChannel = null;
+
+    function getTickets() { return ticketsCache; }
+    function getContacts() { return contactsCache; }
+
+    async function loadTickets() {
+      const { data, error } = await supabaseClient
+        .from("tickets")
+        .select("*")
+        .order("number", { ascending: false });
+      if (error) throw error;
+      ticketsCache = data || [];
+      renderTables();
+      renderDashboard();
+    }
+
+    async function loadContacts() {
+      const { data, error } = await supabaseClient.from("it_helpdesk_contacts").select("*");
+      if (error) throw error;
+      contactsCache = { ...defaultContacts };
+      (data || []).forEach(contact => {
+        contactsCache[contact.contact_key] = { label: contact.label, value: contact.value };
+      });
+      renderContacts();
+    }
+
+    function setSyncStatus(message, isError) {
+      const status = $("#syncStatus");
+      status.textContent = message;
+      status.classList.toggle("error", Boolean(isError));
+    }
+
+    function setAuthMessage(message) {
+      const element = $("#authMessage");
+      element.textContent = message;
+      element.classList.toggle("active", Boolean(message));
+    }
+
+    function createUniqueId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    function attachmentContentType(file) {
+      const extension = file.name.split(".").pop().toLowerCase();
+      return ({
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        pdf: "application/pdf",
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      })[extension] || "";
+    }
+
+    function readLegacyData(key, fallback) {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      try { return JSON.parse(raw); }
+      catch (_) { throw new Error(`Could not read locally saved data (${key}).`); }
+    }
+
+    async function migrateLegacyData() {
+      if (localStorage.getItem(MIGRATION_KEY) === "true") return;
+      const oldTickets = readLegacyData(STORAGE_KEY, []);
+      if (!Array.isArray(oldTickets)) throw new Error("Locally saved tickets have an invalid format.");
+
+      if (oldTickets.length) {
+        let sourceId = localStorage.getItem(MIGRATION_SOURCE_KEY);
+        if (!sourceId) {
+          sourceId = createUniqueId();
+          localStorage.setItem(MIGRATION_SOURCE_KEY, sourceId);
+        }
+        const rows = oldTickets.map((ticket, index) => ({
+          legacy_key: `${sourceId}:${index}`,
+          nama: ticket.nama,
+          departemen: ticket.departemen,
+          lokasi: ticket.lokasi,
+          kontak: ticket.kontak,
+          kategori: ticket.kategori,
+          prioritas: ticket.prioritas,
+          judul: ticket.judul,
+          detail: ticket.detail,
+          lampiran: ticket.lampiran || "",
+          attachment_path: "",
+          status: ticket.status || "Menunggu",
+          tanggal: ticket.tanggal
+        }));
+        const { error } = await supabaseClient.from("tickets").upsert(rows, {
+          onConflict: "legacy_key",
+          ignoreDuplicates: true
+        });
+        if (error) throw error;
+      }
+
+      const oldContacts = readLegacyData(CONTACT_STORAGE_KEY, {});
+      if (oldContacts && typeof oldContacts === "object") {
+        const oldLabels = { support: "Tim IT Support", email: "Email Layanan", hours: "Jam Operasional" };
+        const rows = Object.entries(oldContacts)
+          .filter(([key, contact]) => defaultContacts[key] && contact && contact.label && contact.value)
+          .map(([key, contact]) => ({
+            contact_key: key,
+            label: contact.label === oldLabels[key] ? defaultContacts[key].label : contact.label,
+            value: key === "hours" && contact.value === "Senin–Sabtu, 08.00–17.00"
+              ? defaultContacts.hours.value
+              : contact.value.replace(/^Telepon \/ Extension:/, "Phone / Extension:")
+          }));
+        if (rows.length) {
+          const { error } = await supabaseClient.from("it_helpdesk_contacts").upsert(rows, { onConflict: "contact_key" });
+          if (error) throw error;
+        }
+      }
+      localStorage.setItem(MIGRATION_KEY, "true");
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(CONTACT_STORAGE_KEY);
+      localStorage.removeItem(MIGRATION_SOURCE_KEY);
+    }
+
+    async function startRealtimeSync(userId) {
+      if (realtimeChannel) await supabaseClient.removeChannel(realtimeChannel);
+      realtimeChannel = supabaseClient
+        .channel(`helpdesk-sync-${userId}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "tickets" }, () => {
+          loadTickets().catch(error => setSyncStatus(`Ticket sync failed: ${error.message}`, true));
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "it_helpdesk_contacts" }, () => {
+          loadContacts().catch(error => setSyncStatus(`Contact sync failed: ${error.message}`, true));
+        })
+        .subscribe(status => {
+          if (status === "SUBSCRIBED") setSyncStatus("Live sync connected", false);
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") setSyncStatus("Live sync disconnected. Check your connection.", true);
+        });
+    }
+
+    async function activateSession(session) {
+      if (!session) {
+        activeUserId = null;
+        ticketsCache = [];
+        contactsCache = { ...defaultContacts };
+        if (realtimeChannel) {
+          const channel = realtimeChannel;
+          realtimeChannel = null;
+          supabaseClient.removeChannel(channel).catch(error => setAuthMessage(`Realtime shutdown failed: ${error.message}`));
+        }
+        $("#appShell").classList.remove("active");
+        $("#authGate").style.display = "grid";
+        $("#retryConnection").style.display = "none";
+        return;
+      }
+      if (activeUserId === session.user.id || activationInProgress) return;
+      activationInProgress = true;
+      setAuthMessage("");
+      $("#retryConnection").style.display = "none";
+      try {
+        await migrateLegacyData();
+        await Promise.all([loadTickets(), loadContacts()]);
+        activeUserId = session.user.id;
+        $("#currentUser").textContent = session.user.email || "Staff";
+        $("#authGate").style.display = "none";
+        $("#appShell").classList.add("active");
+        await startRealtimeSync(session.user.id);
+      } catch (error) {
+        setAuthMessage(`Unable to connect to shared data: ${error.message}`);
+        $("#retryConnection").style.display = "block";
+      } finally {
+        activationInProgress = false;
+      }
+    }
+
+    function initializeCloud() {
+      const configured = SUPABASE_URL.startsWith("https://") &&
+        !SUPABASE_URL.includes("YOUR_") &&
+        SUPABASE_ANON_KEY &&
+        !SUPABASE_ANON_KEY.includes("YOUR_");
+      if (!configured) {
+        setAuthMessage("Setup required: run supabase-setup.sql, disable public sign-ups, then add your Supabase project URL and anon public key in index.html.");
+        $("#signInButton").disabled = true;
+        return;
+      }
+      if (!window.supabase || !window.supabase.createClient) {
+        setAuthMessage("Could not load the Supabase client. Check your internet connection and reload.");
+        $("#signInButton").disabled = true;
+        return;
+      }
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => {
+          activateSession(session).catch(error => setAuthMessage(error.message));
+        }, 0);
+      });
+      $("#retryConnection").addEventListener("click", async () => {
+        try {
+          const { data, error } = await supabaseClient.auth.getSession();
+          if (error) setAuthMessage(error.message);
+          else await activateSession(data.session);
+        } catch (error) {
+          setAuthMessage(`Connection retry failed: ${error.message}`);
+        }
+      });
+    }
+
+    $("#loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!supabaseClient) return;
+      $("#signInButton").disabled = true;
+      setAuthMessage("");
+      try {
+        const { error } = await supabaseClient.auth.signInWithPassword({
+          email: $("#loginEmail").value.trim(),
+          password: $("#loginPassword").value
+        });
+        if (error) setAuthMessage(`Sign-in failed: ${error.message}`);
+      } catch (error) {
+        setAuthMessage(`Sign-in failed: ${error.message}`);
+      } finally {
+        $("#signInButton").disabled = false;
+      }
+    });
+
+    $("#signOut").addEventListener("click", async () => {
+      try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) setSyncStatus(`Sign out failed: ${error.message}`, true);
+      } catch (error) {
+        setSyncStatus(`Sign out failed: ${error.message}`, true);
+      }
+    });
+
+    window.addEventListener("offline", () => setSyncStatus("Offline. Changes cannot be saved until reconnected.", true));
+    window.addEventListener("online", async () => {
+      if (!activeUserId) return;
+      try {
+        await Promise.all([loadTickets(), loadContacts()]);
+        setSyncStatus("Reconnected and synced", false);
+      } catch (error) {
+        setSyncStatus(`Resync failed: ${error.message}`, true);
+      }
+    });
+
+    initializeCloud();
+    if (supabaseClient) {
+      supabaseClient.auth.getSession().then(({ data, error }) => {
+        if (error) setAuthMessage(`Unable to check sign-in status: ${error.message}`);
+        else activateSession(data.session);
+      }).catch(error => {
+        setAuthMessage(`Unable to check sign-in status: ${error.message}`);
+      });
+    }
+    function statusClass(status) {
+      return status === "Menunggu" ? "waiting" : status === "Dalam Proses" ? "process" : status === "Selesai" ? "done" : "hold";
+    }
+    function statusLabel(status) {
+      return ({ "Menunggu": "Pending", "Dalam Proses": "In Progress", "Selesai": "Completed", "Ditunda": "On Hold" })[status] || status;
+    }
+    function priorityLabel(priority) {
+      return ({ "Tinggi": "High", "Sedang": "Medium", "Rendah": "Low" })[priority] || priority;
+    }
+    function departmentLabel(department) {
+      return department === "Lainnya" ? "Other" : department;
+    }
+    function categoryLabel(category) {
+      return ({
+        "Perangkat (PC/Laptop)": "Hardware (PC/Laptop)",
+        "Jaringan & Internet": "Network & Internet",
+        "Aplikasi & Sistem": "Applications & Systems",
+        "Akun & Akses": "Accounts & Access",
+        "Lainnya": "Other"
+      })[category] || category;
+    }
+    function displayDate(date) {
+      const months = { Jan: "Jan", Feb: "Feb", Mar: "Mar", Apr: "Apr", Mei: "May", Jun: "Jun", Jul: "Jul", Agu: "Aug", Sep: "Sep", Okt: "Oct", Nov: "Nov", Des: "Dec" };
+      const match = String(date).match(/^(\d{1,2})\s+(\S+)\s+(\d{4})$/);
+      return match ? `${months[match[2]] || match[2]} ${match[1]}, ${match[3]}` : date;
+    }
+    function showView(viewId) {
+      document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === viewId));
+      document.querySelectorAll(".nav-btn").forEach(button => button.classList.toggle("active", button.dataset.view === viewId));
+      if (viewId === "dashboard") renderDashboard();
+      if (viewId === "list" || viewId === "status") renderTables();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => showView(button.dataset.go)));
+    document.querySelectorAll("[data-dash-status]").forEach(button => button.addEventListener("click", () => {
+      showView("list");
+      $("#statusFilter").value = button.dataset.dashStatus;
+      $("#tableSearch").value = "";
+      renderTables();
+      document.querySelector("#list .heading").scrollIntoView({ behavior: "smooth", block: "start" });
+    }));
+    document.querySelectorAll("[data-list-status]").forEach(button => button.addEventListener("click", () => {
+      $("#statusFilter").value = button.dataset.listStatus;
+      $("#tableSearch").value = "";
+      renderTables();
+      document.querySelector("#list .table-wrap").scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+    function renderContacts() {
+      const contacts = getContacts();
+      Object.entries(contacts).forEach(([key, contact]) => {
+        const item = document.querySelector(`[data-contact="${key}"]`);
+        if (!item) return;
+        item.querySelector(".contact-header b").textContent = contact.label;
+        item.querySelector("span").textContent = contact.value;
+      });
+    }
+
+    document.querySelectorAll(".contact-edit").forEach(button => button.addEventListener("click", () => {
+      document.querySelectorAll(".contact-form").forEach(form => form.classList.remove("active"));
+      const item = button.closest(".contact-item");
+      const key = item.dataset.contact;
+      const contact = getContacts()[key];
+      item.querySelector(".contact-form").classList.add("active");
+      const inputs = item.querySelectorAll("input");
+      inputs[0].value = contact.label;
+      inputs[1].value = contact.value.replace(/^(?:Phone|Telepon) \/ Extension:\s*/, "");
+      if (key === "email") inputs[1].value = contact.value;
+      inputs[0].focus();
+    }));
+
+    document.querySelectorAll(".contact-cancel").forEach(button => button.addEventListener("click", () => {
+      button.closest(".contact-form").classList.remove("active");
+    }));
+
+    ["support", "email", "hours"].forEach(key => {
+      const form = $(`#${key}Form`);
+      form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const labelInput = form.querySelector("input:first-of-type");
+        const valueInput = form.querySelector("input:last-of-type");
+        let value = valueInput.value.trim();
+        if (key === "support") value = `Phone / Extension: ${value}`;
+        setSyncStatus("Saving contact...", false);
+        try {
+          const { data, error } = await supabaseClient
+            .from("it_helpdesk_contacts")
+            .upsert({ contact_key: key, label: labelInput.value.trim(), value }, { onConflict: "contact_key" })
+            .select()
+            .single();
+          if (error) throw error;
+          contactsCache[key] = { label: data.label, value: data.value };
+          form.classList.remove("active");
+          renderContacts();
+          setSyncStatus("Contact saved and synced", false);
+        } catch (error) {
+          setSyncStatus(`Contact save failed: ${error.message}`, true);
+        }
+      });
+    });
+    detail.addEventListener("input", () => $("#count").textContent = detail.value.length);
+    ticketForm.addEventListener("reset", () => setTimeout(() => {
+      $("#count").textContent = "0";
+      if (ticketForm.dataset.submitted !== "true") $("#toast").style.display = "none";
+      ticketForm.dataset.submitted = "";
+    }, 0));
+
+    ticketForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const submitButton = ticketForm.querySelector("button[type='submit']");
+      submitButton.disabled = true;
+      const file = $("#lampiran").files[0];
+      const toast = $("#toast");
+      toast.classList.remove("error");
+      if (file && !attachmentContentType(file)) {
+        toast.textContent = "Unsupported attachment type. Use JPG, PNG, PDF, or DOCX.";
+        toast.classList.add("error");
+        toast.style.display = "block";
+        submitButton.disabled = false;
+        return;
+      }
+      if (file && file.size > 10 * 1024 * 1024) {
+        toast.textContent = "Attachment must be 10 MB or smaller.";
+        toast.classList.add("error");
+        toast.style.display = "block";
+        submitButton.disabled = false;
+        return;
+      }
+
+      const attachmentPath = file
+        ? `${createUniqueId()}-${file.name.replace(/[^A-Za-z0-9._-]/g, "_")}`
+        : "";
+      toast.style.display = "none";
+      setSyncStatus("Submitting ticket...", false);
+      let uploadComplete = false;
+      let data;
+      try {
+        if (file) {
+          const { error } = await supabaseClient.storage.from(ATTACHMENT_BUCKET).upload(attachmentPath, file, {
+            contentType: attachmentContentType(file),
+            upsert: false
+          });
+          if (error) throw new Error(`Attachment upload failed: ${error.message}`);
+          uploadComplete = true;
+        }
+
+        const ticket = {
+          nama: $("#nama").value.trim(),
+          departemen: $("#departemen").value,
+          lokasi: $("#lokasi").value.trim(),
+          kontak: $("#kontak").value.trim(),
+          kategori: $("#kategori").value,
+          prioritas: $("#prioritas").value,
+          judul: $("#judul").value.trim(),
+          detail: detail.value.trim(),
+          lampiran: file ? file.name : "",
+          attachment_path: attachmentPath,
+          status: "Menunggu",
+          tanggal: new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(new Date())
+        };
+        const result = await supabaseClient.from("tickets").insert(ticket).select().single();
+        if (result.error) throw new Error(result.error.message);
+        data = result.data;
+      } catch (error) {
+        let cleanupMessage = "";
+        if (uploadComplete) {
+          try {
+            const { error: cleanupError } = await supabaseClient.storage.from(ATTACHMENT_BUCKET).remove([attachmentPath]);
+            if (cleanupError) cleanupMessage = ` Attachment cleanup failed: ${cleanupError.message}`;
+          } catch (cleanupError) {
+            cleanupMessage = ` Attachment cleanup failed: ${cleanupError.message}`;
+          }
+        }
+        toast.textContent = `Ticket submission failed: ${error.message}${cleanupMessage}`;
+        toast.classList.add("error");
+        toast.style.display = "block";
+        setSyncStatus(cleanupMessage ? "Ticket was not submitted; cleanup also failed." : "Ticket was not submitted", true);
+        submitButton.disabled = false;
+        return;
+      }
+      ticketsCache.unshift(data);
+      ticketForm.dataset.submitted = "true";
+      ticketForm.reset();
+      submitButton.disabled = false;
+      $("#count").textContent = "0";
+      toast.classList.remove("error");
+      toast.textContent = "Ticket submitted successfully and synced.";
+      toast.style.display = "block";
+      setSyncStatus("Ticket saved and synced", false);
+      renderTables();
+      renderDashboard();
+    });
+
+    function renderDashboard() {
+      const tickets = getTickets();
+      const waiting = tickets.filter(ticket => ticket.status === "Menunggu").length;
+      const process = tickets.filter(ticket => ticket.status === "Dalam Proses").length;
+      const done = tickets.filter(ticket => ticket.status === "Selesai").length;
+      const hold = tickets.filter(ticket => ticket.status === "Ditunda").length;
+
+      $("#dashAll").textContent = tickets.length;
+      $("#dashWaiting").textContent = waiting;
+      $("#dashProcess").textContent = process;
+      $("#dashDone").textContent = done;
+
+      const statuses = [
+        [statusLabel("Menunggu"), waiting, "#64748b"],
+        [statusLabel("Dalam Proses"), process, "#f5a524"],
+        [statusLabel("Selesai"), done, "#22a06b"],
+        [statusLabel("Ditunda"), hold, "#ef4444"]
+      ];
+      $("#statusSummary").innerHTML = statuses.map(([name, count, color]) => {
+        const percent = tickets.length ? Math.round(count / tickets.length * 100) : 0;
+        return `<div class="progress-status"><div><span>${name}</span><b>${count}</b></div><div class="progress-track"><i style="width:${percent}%;background:${color}"></i></div></div>`;
+      }).join("");
+
+      const chartItems = [];
+      const formatter = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+      const labelFormatter = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+      for (let offset = 6; offset >= 0; offset--) {
+        const date = new Date();
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - offset);
+        const dateLabel = formatter.format(date);
+        chartItems.push({
+          label: labelFormatter.format(date).replace(".", ""),
+          count: tickets.filter(ticket => ticket.tanggal === dateLabel).length
+        });
+      }
+      const maxCount = Math.max(...chartItems.map(item => item.count), 1);
+      $("#activityChart").innerHTML = chartItems.map(item => `
+        <div class="bar-group"><b>${item.count}</b><div class="bar" style="height:${item.count ? Math.max(18, item.count / maxCount * 150) : 3}px"></div><span>${item.label}</span></div>
+      `).join("");
+
+      const recent = tickets.slice(0, 5);
+      $("#recentRows").innerHTML = recent.length ? recent.map(ticket => `
+        <tr><td>${ticket.id}</td><td><b>${escapeHtml(ticket.judul)}</b></td><td>${escapeHtml(ticket.nama)}</td><td>${priorityLabel(ticket.prioritas)}</td><td><span class="badge ${statusClass(ticket.status)}">${statusLabel(ticket.status)}</span></td><td>${displayDate(ticket.tanggal)}</td></tr>
+      `).join("") : '<tr><td colspan="6" class="empty">No recent tickets.</td></tr>';
+    }
+
+    function filteredTickets() {
+      const query = ($("#tableSearch").value || "").toLowerCase();
+      const status = $("#statusFilter").value;
+      return getTickets().filter(ticket =>
+        (!status || ticket.status === status) &&
+        (!query || [
+          ticket.id, ticket.judul, ticket.nama, departmentLabel(ticket.departemen), categoryLabel(ticket.kategori),
+          statusLabel(ticket.status), priorityLabel(ticket.prioritas)
+        ].join(" ").toLowerCase().includes(query))
+      );
+    }
+
+    function renderTables() {
+      const tickets = getTickets();
+      $("#statAll").textContent = tickets.length;
+      $("#statWaiting").textContent = tickets.filter(t => t.status === "Menunggu").length;
+      $("#statProcess").textContent = tickets.filter(t => t.status === "Dalam Proses").length;
+      $("#statDone").textContent = tickets.filter(t => t.status === "Selesai").length;
+
+      const visible = filteredTickets();
+      $("#ticketRows").innerHTML = visible.length ? visible.map(ticket => `
+        <tr><td>${escapeHtml(ticket.id)}</td><td><b>${escapeHtml(ticket.judul)}</b></td><td>${escapeHtml(ticket.nama)}<br><span class="hint">${escapeHtml(departmentLabel(ticket.departemen))}</span></td><td>${priorityLabel(ticket.prioritas)}</td><td><span class="badge ${statusClass(ticket.status)}">${statusLabel(ticket.status)}</span></td><td>${displayDate(ticket.tanggal)}</td><td>${ticket.attachment_path ? `<button type="button" class="attachment-link" data-download-id="${escapeHtml(ticket.id)}">${escapeHtml(ticket.lampiran || "Download")}</button>` : "—"}</td></tr>
+      `).join("") : '<tr><td colspan="7" class="empty">No matching tickets found.</td></tr>';
+
+      $("#statusRows").innerHTML = tickets.length ? tickets.map(ticket => `
+        <tr><td>${escapeHtml(ticket.id)}</td><td><b>${escapeHtml(ticket.judul)}</b></td><td>${escapeHtml(ticket.nama)}</td><td><span class="badge ${statusClass(ticket.status)}">${statusLabel(ticket.status)}</span></td><td><select data-status-id="${escapeHtml(ticket.id)}" aria-label="Update status for ${escapeHtml(ticket.id)}"><option value="Menunggu" ${ticket.status === "Menunggu" ? "selected" : ""}>Pending</option><option value="Dalam Proses" ${ticket.status === "Dalam Proses" ? "selected" : ""}>In Progress</option><option value="Selesai" ${ticket.status === "Selesai" ? "selected" : ""}>Completed</option><option value="Ditunda" ${ticket.status === "Ditunda" ? "selected" : ""}>On Hold</option></select></td></tr>
+      `).join("") : '<tr><td colspan="5" class="empty">No tickets submitted yet.</td></tr>';
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]);
+    }
+
+    $("#statusRows").addEventListener("change", async (event) => {
+      if (!event.target.matches("select[data-status-id]")) return;
+      const ticketId = event.target.dataset.statusId;
+      const newStatus = event.target.value;
+      event.target.disabled = true;
+      setSyncStatus("Saving ticket status...", false);
+      try {
+        const { error } = await supabaseClient.from("tickets").update({ status: newStatus }).eq("id", ticketId);
+        if (error) throw error;
+      } catch (error) {
+        setSyncStatus(`Status update failed: ${error.message}`, true);
+        await loadTickets().catch(loadError => setSyncStatus(`Ticket reload failed: ${loadError.message}`, true));
+        return;
+      }
+      const ticket = getTickets().find(item => item.id === ticketId);
+      if (ticket) ticket.status = newStatus;
+      renderTables();
+      renderDashboard();
+      setSyncStatus("Ticket status saved and synced", false);
+    });
+    $("#ticketRows").addEventListener("click", async event => {
+      const button = event.target.closest("button[data-download-id]");
+      if (!button) return;
+      const ticket = getTickets().find(item => item.id === button.dataset.downloadId);
+      if (!ticket || !ticket.attachment_path) return;
+      const attachmentWindow = window.open("about:blank", "_blank");
+      if (!attachmentWindow) {
+        setSyncStatus("Allow pop-ups to open the attachment.", true);
+        return;
+      }
+      attachmentWindow.opener = null;
+      setSyncStatus("Preparing attachment...", false);
+      try {
+        const { data, error } = await supabaseClient.storage.from(ATTACHMENT_BUCKET).createSignedUrl(ticket.attachment_path, 60);
+        if (error) throw error;
+        attachmentWindow.location.replace(data.signedUrl);
+        setSyncStatus("Attachment link ready", false);
+      } catch (error) {
+        attachmentWindow.close();
+        setSyncStatus(`Attachment download failed: ${error.message}`, true);
+      }
+    });
+    $("#tableSearch").addEventListener("input", renderTables);
+    $("#statusFilter").addEventListener("change", renderTables);
+    $("#globalSearch").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        showView("list");
+        $("#tableSearch").value = event.target.value;
+        renderTables();
+        renderDashboard();
+      }
+    });
+  </script>
+</body>
+</html>
